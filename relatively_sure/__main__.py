@@ -33,14 +33,14 @@ def _swap(fresh, out):
     out.mkdir(parents=True, exist_ok=True)
     keep = {p.relative_to(fresh) for p in fresh.rglob("*") if p.is_file()}
     before = _made(out)[1]
-    clash = [r for r in keep if (out / r).exists() and str(r) not in before and r.name != MARK]
+    clash = [r for r in keep if (out / r).exists() and r.as_posix() not in before and r.name != MARK]
     if clash:
         raise SystemExit(f"{out / clash[0]} is there already and Relatively Sure did not make it. Move it, or choose another folder.")
     for rel in sorted(keep, key=lambda r: r.suffix == ".html"):   # pictures first, then the pages that use them
         (out / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(fresh / rel, out / rel)
     # only take away what an earlier build put there: the folder may also hold .git, CNAME and the like
-    for old in before - {str(r) for r in keep}:
+    for old in before - {r.as_posix() for r in keep}:
         if (out / old).is_file():
             (out / old).unlink()
         folder = (out / old).parent
