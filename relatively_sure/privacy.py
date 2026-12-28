@@ -107,7 +107,7 @@ def _texts(site):
             raw = f.read_text(encoding="utf-8")
             values = " | ".join(re.findall(r"=\"([^\"]*)\"", raw))
             body = re.sub(r"<[^>]+>", " | ", re.sub(_INLINE, "", raw))
-            out[str(f.relative_to(site))] = _fold(unquote(html.unescape(f"{body} | {values} | {f.stem}")))
+            out[f.relative_to(site).as_posix()] = _fold(unquote(html.unescape(f"{body} | {values} | {f.stem}")))
     return out
 
 

@@ -1,6 +1,9 @@
 import contextlib
 import io
+import os
 import re
+import subprocess
+import sys
 import tempfile
 import unittest
 from html.parser import HTMLParser
@@ -460,6 +463,14 @@ class Branches(Folder):
         self.note("cousin", "name: Cousin\ndied: 2000\nmother: aunt\nmarried: half")
         self.note("both", "name: Both\ndied: 2020\nfather: half\nmother: cousin")
         self.assertEqual(self.page().count("shown above"), 1)
+
+
+class Terminal(Folder):
+    def test_a_terminal_without_the_letters_does_not_stop_it(self):
+        self.note("olga", "name: Ольга Иванова\ndied: 1900\nmother: Анна")
+        done = subprocess.run([sys.executable, "-m", "relatively_sure", "check", str(self.family)], capture_output=True, env={**os.environ, "PYTHONUTF8": "0", "PYTHONIOENCODING": "cp1252"})
+        self.assertIn(b"there is no note with that name", done.stdout)
+        self.assertNotIn(b"Traceback", done.stderr)
 
 
 class Links(HTMLParser):

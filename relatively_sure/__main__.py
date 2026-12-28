@@ -78,7 +78,7 @@ def build(folder, out, public):
         fresh.mkdir()
         maker = site.Site(shown, fresh, public)
         count = maker.build()
-        files = sorted(str(p.relative_to(fresh)) for p in fresh.rglob("*") if p.is_file())
+        files = sorted(p.relative_to(fresh).as_posix() for p in fresh.rglob("*") if p.is_file())
         (fresh / MARK).write_text(json.dumps({"made by": "relatively-sure", "kind": kind, "files": files}))
         if public:
             _stop_if_named(fam, fresh, "Nothing was published.")
@@ -130,6 +130,9 @@ def serve(folder, port):
 
 
 def main(argv=None):
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="backslashreplace")   # a name this terminal has no letters for must not stop the work
     top = argparse.ArgumentParser(prog="relatively", description="Make a family history website from a folder of notes.")
     top.add_argument("--version", action="version", version=__version__)
     sub = top.add_subparsers(dest="cmd", required=True)
