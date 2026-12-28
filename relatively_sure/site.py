@@ -13,7 +13,7 @@ from . import relate
 from .notes import SURENESS, UNSAID, line_style, readable
 from .text import blocks, esc, inline, plain
 
-NAV = (("index", "Tree"), ("people", "People"), ("photos", "Photos"), ("places", "Places"), ("questions", "Still to find out"))
+NAV = (("index", "Tree"), ("branches", "Branches"), ("people", "People"), ("photos", "Photos"), ("places", "Places"), ("questions", "Still to find out"))
 
 
 class Site:
@@ -120,7 +120,7 @@ class Site:
 <section class="treebox" aria-label="Family tree"><div class="tools"><div class="key">{key}</div>
 <div class="ctl" hidden><button type="button" id="back" hidden></button><span id="lines-label">Family lines</span><button type="button" id="less" aria-label="Show fewer lines">&minus;</button><output id="lines" aria-labelledby="lines-label"></output><button type="button" id="more" aria-label="Show more lines">+</button></div></div>
 <div class="frame"><div class="years" aria-hidden="true"></div><div class="scroll" tabindex="0" role="group" aria-label="Family tree, oldest at the top"><div class="tree"></div></div></div>
-<noscript><ul>{listing}</ul></noscript></section>
+<noscript><ul>{listing}</ul></noscript>{'<p class="wider"><a href="branches.html">Brothers, sisters, cousins and their families</a></p>' if self.tops else ''}</section>
 <script type="application/json" id="family">{data}</script><script src="assets/tree.js"></script>""", here="index", cls="dark")
 
     def tree_data(self):
@@ -239,6 +239,85 @@ class Site:
         text = " ".join(t for t in (inline(x.caption, self.wiki(up)), f"<span>{who}</span>" if who else "", f"<small>{inline(x.credit, self.wiki(up))}</small>" if x.credit else "") if t)
         return f'<figure><a href="{up}{big}"><img src="{up}{src}" alt="{esc(self.words(x.caption))}" loading="lazy"></a><figcaption>{text}</figcaption></figure>'
 
+    # ---- brothers, sisters, cousins and everybody else who came down from the same couples
+    def branch_tops(self):
+        """The people to start from so that every relative who isn't a direct ancestor is on the page once."""
+        fam = self.fam
+        if fam.home not in fam.people:
+            return []
+        up = lambda pid: [x for x in fam.people[pid].parents if x in fam.people]
+        line, queue = set(), [fam.home]
+        while queue:
+            pid = queue.pop()
+            if pid not in line:
+                line.add(pid)
+                queue += up(pid)
+        self.line, tops = line, set()
+        for pid in fam.people:
+            here, seen = {pid} - line, {pid}
+            while here and not (met := {x for y in here for x in up(y) if x in line}):
+                here = {x for y in here for x in up(y)} - seen
+                seen |= here
+            if here:
+                tops |= met
+        def under(pid):
+            """Does somebody else on the list come further up the same line?"""
+            seen, queue = {pid}, up(pid)
+            while queue:
+                x = queue.pop()
+                if x in tops:
+                    return True
+                if x not in seen:
+                    seen.add(x)
+                    queue += up(x)
+            return False
+        tops = [x for x in tops if not under(x)]
+        size, couples, used = {}, [], set()
+        for x in tops:
+            seen, queue = {x}, [x]
+            while queue:
+                more = [k.id for k in fam.children(queue.pop()) if k.id not in seen]
+                seen.update(more)
+                queue += more
+            size[x] = len(seen)
+        for x in sorted(tops, key=lambda x: (-size[x], fam.people[x].sex == "f", x)):
+            if x not in used:
+                used |= {x} | {q.id for q in fam.partners(x)}
+                couples.append(x)
+        return couples
+
+    def branch(self, pid, seen, deep=0):
+        fam, p = self.fam, self.fam.people[pid]
+        years = lambda q: f" <span>{esc(q.years)}</span>" if q.years else ""
+        again = pid in seen
+        seen.add(pid)
+        kids, partners = fam.children(pid), fam.partners(pid)
+        shared = lambda q: [k for k in kids if q.id in k.parents]
+        one = partners[0] if len(partners) == 1 and len(shared(partners[0])) == len(kids) else None
+        name = f'<b id="{esc(pid)}">{self.person_link(p)}</b>{years(p)}' if not again else f'<b>{self.person_link(p)}</b> <a class="up" href="#{quote(pid)}">shown above</a>'
+        if one and not again:
+            name += f'<div class="with">and {self.person_link(one)}{years(one)}</div>'
+        groups = [("", kids)] if one or not partners else [(f'<div class="with">with {self.person_link(q)}{years(q)}</div>', shared(q)) for q in partners]
+        if not one and partners:
+            groups.append(("", [k for k in kids if not any(q.id in k.parents for q in partners)]))
+        below = ""
+        if deep == 60 and kids and not again:   # further than any page can nest
+            groups, name = [], name + ' <span class="up">and more after them</span>'
+        for label, who in groups if not again else []:
+            rows = "".join(self.branch(k.id, seen, deep + 1) for k in who)
+            below += label + (f"<ul>{rows}</ul>" if rows else "")
+        sure = [s for x, s in ((p.father, p.father_sure), (p.mother, p.mother_sure)) if x in fam.people]
+        style = max((line_style(s) for s in sure), key=["solid", UNSAID, "dashed", "dotted"].index, default="solid")
+        return f'<li class="{style}{" mine" if pid in self.line else ""}">{name}{below}</li>'
+
+    def branches(self):
+        seen, rows = set(), ""
+        for pid in self.tops:
+            names = " and ".join(esc(q.name) for q in [self.fam.people[pid]] + [q for q in self.fam.partners(pid) if q.id in self.line][:1])
+            rows += f'<section><h2>From {names}</h2><ul class="branch">{self.branch(pid, seen)}</ul></section>'
+        whose = f"{esc(self.home_name)}’s own line is the thick gold one." if self.home_name else "The thick gold line is the one the tree follows."
+        self.page("branches", "Branches", f'<div class="sheet"><h1>Branches</h1><p class="lead">Brothers, sisters, cousins and their families. {whose}</p>{rows}</div>', here="branches")
+
     def people(self):
         rows = ""
         for p in self.by_birth():
@@ -287,6 +366,8 @@ class Site:
     def build(self):
         shown = self.by_birth()
         self.pages = {"index", "people"}
+        self.tops = self.branch_tops()
+        self.pages |= {"branches"} if self.tops else set()
         self.pages |= {"photos"} if self.photo_list() else set()
         self.pages |= {"places"} if self.place_list() else set()
         self.pages |= {"questions"} if any(p.questions for p in shown) else set()

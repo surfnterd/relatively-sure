@@ -44,7 +44,7 @@
       node.up.push(grow(pair, depth + 1, LEVELS[Math.max(...pair.map(q => LEVELS.indexOf(how(q))))], next));
     } else for (const q of pair) node.up.push(grow([q], depth + 1, how(q), next));
     node.up.forEach(u => { u.child = id; });
-    if (depth > 0 && ids.length === 1 && !small()) {
+    if (ids.length === 1 && (!small() || !depth)) {
       node.twigs = Object.keys(people).filter(q => q !== id && people[q].t && !next.has(q) && parentsOf(q).some(x => pair.includes(x)));
     }
     return node;
@@ -53,7 +53,7 @@
 
   /* ---- what each one looks like ---- */
   function label(id, cls) {
-    const p = people[id], name = cls === "me" && p.k ? p.k : p.n;
+    const p = people[id], name = (cls === "me" || cls === "twig sib") && p.k ? p.k : p.n;
     const el = document.createElement(p.u ? "a" : "span");
     if (p.u) el.href = p.u; else el.className = "nm";
     if (p.i && cls !== "pair") {
@@ -79,7 +79,7 @@
   const first = id => people[id].k || people[id].n.split(" ")[0];
   function draw(node) {
     const el = document.createElement("div");
-    const cls = node.gap ? "gap" : node.depth === 0 ? "me" : node.twig ? "twig" : node.depth <= 2 && node.ids.length === 1 ? "near" : "";
+    const cls = node.gap ? "gap" : node.twig ? (node.depth ? "twig" : "twig sib") : node.depth === 0 ? "me" : node.depth <= 2 && node.ids.length === 1 ? "near" : "";
     el.className = "n " + cls + (node.ids.length && people[node.ids[0]].h ? " hid" : "");
     if (node.gap) el.textContent = "Parents not found yet";
     if (node.child) el.append(unseen(role(node)));
@@ -96,7 +96,7 @@
     if (when.length) { const y = document.createElement("span"); y.className = "y"; y.textContent = when.map((w, i) => i && when[0].startsWith("about ") ? w.replace("about ", "") : w).join(", "); el.append(y); }
     if (node.depth === 0 && kids[node.ids[0]]) {
       const k = document.createElement("div"); k.className = "kids"; k.append("Children ");
-      kids[node.ids[0]].forEach(id => k.append(button(people[id].k || people[id].n, () => go(id))));
+      kids[node.ids[0]].forEach(id => k.append(button(node.twig ? first(id) : people[id].k || people[id].n, () => go(id))));
       el.append(k);
     }
     box.append(el);
@@ -214,6 +214,7 @@
         const sure = u.sure;
         u.yarn.forEach((c, j) => strand(u.x + off(u, j), u.y + u.h / 2, n.x + off(n, i++), n.y - n.h / 2, c, sure));
         for (const t of n.twigNodes) {
+          if (!u.ids.some(q => parentsOf(t.ids[0]).includes(q))) continue;   // a half brother has only one of them
           const k = n.up.indexOf(u), own = (u.ids.includes(people[t.ids[0]].f) ? people[t.ids[0]].sf : people[t.ids[0]].sm) || "unsaid";
           strand(u.x + off(u, u.yarn.length - 1) + 3, u.y + u.h / 2, t.x + (k - (n.up.length - 1) / 2) * 4.3, t.y - t.h / 2, u.yarn[u.yarn.length - 1], own);
         }

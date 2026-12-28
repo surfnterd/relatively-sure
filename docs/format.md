@@ -46,12 +46,12 @@ Only `name` is needed. Add the rest as you find it.
 | `born-at`, `died-at` | Places. "10 Mill Lane, Saltmere" is grouped with "Mill Lane, Saltmere". |
 | `father`, `mother` | The file name of their note, without `.md`. `[[obsidian links]]` work too. |
 | `father-sure`, `mother-sure` | How sure you are of that link. `parents-sure` sets both. |
-| `married` | Husband or wife. One note, or a list: `[edith-rix-1897, ann-sago-1842]`. |
+| `married` | Husband or wife. One note, or a list in order, first marriage first: `[edith-rix-1897, ann-sago-1842]`. |
 | `partner` | The same, for a couple who did not marry, or if you don't know that they did. |
 | `photo` | A file in your `photos` folder. |
 | `photo-crop` | The part to use, as left, top, right and bottom percentages: `24 8 64 30`. |
 | `photo-focus` | Which part to keep in view: `50% 20%`. |
-| `on-tree` | `yes` shows a brother or sister of an ancestor on the tree. |
+| `on-tree` | `yes` shows them on the tree beside their brother or sister. It works for the person the tree starts from and for any ancestor. Everybody else is on the Branches page without asking. |
 | `living` | `yes` or `no`, if the dates don't settle it. |
 | `private` | `yes` leaves them out of the public site. Anything other than a clear `no` counts as yes. |
 

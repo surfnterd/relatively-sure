@@ -212,6 +212,15 @@ class Related(Folder):
             with self.subTest(who):
                 self.assertEqual(relate.describe(fam, who, "x")[0], words)
 
+    def test_a_half_brothers_children_are_nieces_and_nephews(self):
+        for name, sex, more in (("dad", "m", "married: [one, two]"), ("one", "f", ""), ("two", "f", ""), ("me", "m", "father: dad\nmother: two"),
+                                ("half", "m", "father: dad\nmother: one"), ("kid", "f", "father: half")):
+            self.note(name, f"name: {name}\nsex: {sex}\n{more}")
+        fam = self.load()
+        for who, words in (("half", "half-brother"), ("kid", "niece"), ("one", "father's first wife"), ("two", "mother")):
+            with self.subTest(who):
+                self.assertEqual(relate.describe(fam, who, "me")[0], words)
+
 
 class Gedcom(Folder):
     def test_there_and_back(self):
@@ -401,6 +410,58 @@ class Public(Folder):
         self.assertTrue(self.load().people["who"].living)
 
 
+class Branches(Folder):
+    def setUp(self):
+        super().setUp()
+        for name, more in (("Gran", "born: 1900\ndied: 1980"), ("Pa", "born: 1930\ndied: 1999\nmother: gran\nmother-sure: proven\nmarried: [ida, joan]"), ("Ida", "died: 1955"), ("Joan", "died: 2001"),
+                           ("Me", "died: 2020\nfather: pa\nmother: joan\nfather-sure: proven\nmother-sure: possible"), ("Half", "died: 2019\nfather: pa\nmother: ida\non-tree: yes"),
+                           ("Kit", "living: yes\nfather: half\nfather-sure: likely"), ("Aunt", "died: 1990\nmother: gran"), ("Stranger", "died: 1950")):
+            self.note(name.lower(), f"name: {name}\n{more}")
+        self.config('home = "me"\n')
+
+    def page(self, *more):
+        code, said, out = self.build(*more)
+        self.assertEqual(code, 0, said)
+        return (out / "branches.html").read_text(encoding="utf-8")
+
+    def test_everyone_coming_down_is_there_once(self):
+        page = self.page()
+        for name in ("Gran", "Pa", "Ida", "Joan", "Me", "Half", "Kit", "Aunt"):
+            with self.subTest(name):
+                self.assertEqual(page.count(f">{name}</a>"), 1)
+        self.assertNotIn("Stranger", page)
+        self.assertLess(page.index(">Ida<"), page.index(">Half<"))
+        self.assertLess(page.index(">Half<"), page.index(">Joan<"))
+        self.assertLess(page.index(">Joan<"), page.index(">Me<"))
+        self.assertRegex(page, r'<li class="dashed"><b id="kit">')
+        self.assertRegex(page, r'<li class="dotted mine"><b id="me">')   # the weaker of the two links
+
+    def test_the_living_are_hidden_on_it(self):
+        page = self.page("--public")
+        self.assertIn(">Half</a>", page)
+        self.assertNotRegex(page, r"(?i)\bkit\b")
+        # somebody hidden with people after them keeps a nameless place
+        self.note("half", "name: Half\ndied: 2000\nprivate: yes\nfather: pa\nmother: ida")
+        self.note("kit", "name: Kit\ndied: 2020\nfather: half")
+        page = self.page("--public")
+        self.assertIn(">Kit</a>", page)
+        self.assertNotRegex(page, r"(?i)\bhalf\b")
+        self.assertIn("Not shown", page)
+
+    def test_no_page_when_there_is_nobody_for_it(self):
+        for name in ("half", "kit", "aunt"):
+            (self.family / "people" / f"{name}.md").unlink()
+        code, said, out = self.build()
+        self.assertEqual(code, 0, said)
+        self.assertFalse((out / "branches.html").exists())
+        self.assertNotIn("branches.html", (out / "index.html").read_text(encoding="utf-8"))
+
+    def test_cousins_who_married_are_not_written_out_twice(self):
+        self.note("cousin", "name: Cousin\ndied: 2000\nmother: aunt\nmarried: half")
+        self.note("both", "name: Both\ndied: 2020\nfather: half\nmother: cousin")
+        self.assertEqual(self.page().count("shown above"), 1)
+
+
 class Links(HTMLParser):
     def __init__(self):
         super().__init__()
@@ -433,6 +494,7 @@ class Pages(Folder):
                 if not re.match(r"https?:", value):
                     where = value.split("#")[0]
                     self.assertTrue(not where or (page.parent / where).resolve().is_file(), f"{page.name} points at {value}")
+        self.assertIn("Walter", (out / "branches.html").read_text(encoding="utf-8"))
         self.assertNotRegex((out / "assets" / "style.css").read_text(encoding="utf-8"), r"url\([\"']?(https?:|//)")
 
     def test_names_cannot_break_out_of_the_page(self):

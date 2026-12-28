@@ -58,10 +58,13 @@ She answered an advertisement for a farm cook in Manitoba and stayed fifty six y
 You get:
 
 - a tree that fits a phone without sideways scrolling, and can start from anybody
+- a page of branches: brothers, sisters, cousins and their families, coming down from the couple you share
 - a page for each person, with the source beside each fact
 - everyone alive in a given year, all the photos, and everybody by where they were born and died
 - one list of everything you still want to find out
 - the words for how two people are related, worked out for you
+
+<img src="docs/branches.jpg" alt="The Branches page: two couples, with everybody who came after them listed underneath and Nell's own line marked in thick gold" width="520">
 
 The notes stay yours. They open in any editor, and they work well as an [Obsidian](https://obsidian.md) folder. The whole format is in [docs/format.md](docs/format.md).
 
@@ -89,7 +92,7 @@ Photos have their hidden details, such as where they were taken, removed in both
 
 ## What it does not do
 
-The tree shows ancestors, and brothers and sisters where you ask for them. It does not draw descendants. The pages are in English only. It has no accounts, and relatives cannot add things through the website. It does not search records, match DNA or recognise faces. [Gramps Web](https://www.grampsweb.org) does several of those, and is the better choice if a group of you will be editing at once.
+The threaded tree shows ancestors, and brothers and sisters where you ask for them. Everyone else is on the Branches page, as a list. The pages are in English only. It has no accounts, and relatives cannot add things through the website. It does not search records, match DNA or recognise faces. [Gramps Web](https://www.grampsweb.org) does several of those, and is the better choice if a group of you will be editing at once.
 
 GEDCOM export carries people, dates, places, family links and notes. How sure you are of a parent has no place in that format, so it is lost.
 

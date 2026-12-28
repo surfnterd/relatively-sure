@@ -49,7 +49,7 @@ def _blood(person, up_a, up_h, half):
     if up_a == 1:
         return half + _greats(up_h - 2) + _word(s, "uncle", "aunt", "aunt or uncle")
     if up_h == 1:
-        return half + _greats(up_a - 2) + _word(s, "nephew", "niece", "niece or nephew")
+        return _greats(up_a - 2) + _word(s, "nephew", "niece", "niece or nephew")
     removed = abs(up_a - up_h)
     times = {0: "", 1: " once removed", 2: " twice removed"}.get(removed, f" {removed} times removed")
     return f"{half}{_ordinal(min(up_a, up_h) - 1)} cousin{times}"
@@ -88,7 +88,12 @@ def describe(fam, pid, home):
         near = blood(fam, partner.id, home)
         if near:
             words, path = near
-            role = _word(fam.people[pid].sex, "husband", "wife", "partner") if fam.were_married(pid, partner.id) else "partner"
+            role = "partner"
+            if fam.were_married(pid, partner.id):
+                role = _word(fam.people[pid].sex, "husband", "wife", "partner")
+                order = [q for q in partner.married if q in fam.people]
+                if len(order) > 1 and pid in order[:5] and role != "partner":   # "married: [first, second]" is in order
+                    role = ("first", "second", "third", "fourth", "fifth")[order.index(pid)] + " " + role
             if not words:
                 return role, [pid] + path
             return f"{words}'s {role}", [pid] + path
