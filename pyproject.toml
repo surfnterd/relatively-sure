@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "relatively-sure"
+description = "Make a family history website from a folder of Markdown notes, and show how sure you are of every link"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE", "relatively_sure/assets/fonts/OFL-*.txt"]
+dependencies = ["Pillow>=10"]
+dynamic = ["version"]
+keywords = ["genealogy", "family-tree", "family-history", "gedcom", "markdown", "obsidian", "static-site-generator"]
+
+[project.scripts]
+relatively = "relatively_sure.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["relatively_sure*"]
+
+[tool.setuptools.dynamic]
+version = { attr = "relatively_sure.__version__" }
+
+[tool.setuptools.package-data]
+"*" = ["*.css", "*.js", "*.woff2", "*.txt", "*.toml", "*.md", "*.jpg"]

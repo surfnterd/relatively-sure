@@ -1,0 +1,9 @@
+# Settings for the whole site. Everything here is optional.
+title = "The Harwins of Saltmere"
+intro = "Four families from one marsh village, from the first wherrymen to now. Everyone here is invented, and so is Saltmere. The photographs are real, and were taken in 1886."
+home = "nell-harwin"          # the note the tree starts from
+
+hero = "wherries-at-dusk.jpg"
+hero-caption = "Wherries waiting for the tide. Peter Henry Emerson, 1886, Cleveland Museum of Art (CC0)"
+hero-focus = "50% 45%"
+hero-text = "light"           # light or dark puts the title on the picture. Leave it out to put the title below.
