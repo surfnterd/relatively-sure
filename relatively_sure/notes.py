@@ -272,6 +272,13 @@ def parse_event(line):
     return Event(stamp, when.strip(" *"), rest.strip(" *"))
 
 
+def _after_the_list(text):
+    """Split a list from the paragraphs written under it, which belong to the story."""
+    bullets = list(re.finditer(r"^\s*[-*]\s", text, re.M))
+    gap = re.compile(r"\n[ \t]*\n+(?=\S)").search(text, bullets[-1].end()) if bullets else None
+    return (text[:gap.start()], text[gap.end():].strip()) if gap else (text, "")
+
+
 def _bullets(text):
     items = []
     for line in text.split("\n"):
@@ -316,10 +323,11 @@ def read_person(path, page_section="", today=None):
     else:
         body = re.sub(r"\A\s*# .+\n", "", body)
     parts = sections(body, level)
-    life = parts.pop("life", "")
+    life, under = _after_the_list(parts.pop("life", ""))
     questions = parts.pop("still to find out", "")
     photos = parts.pop("photos", "")
     story = parts.pop("")
+    story = f"{story.rstrip()}\n\n{under}" if under else story
     story += "".join(f"\n\n### {title[:1].upper() + title[1:]}\n\n{text.strip()}" for title, text in parts.items())
     p = Person(
         id=path.stem, path=path, name=str(get("name", "title") or path.stem.replace("-", " ").title()),

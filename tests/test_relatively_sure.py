@@ -117,6 +117,15 @@ class Notes(Folder):
         self.assertEqual((life[0].text, life[0].sure, life[0].source), ("Sold (or gave away) the mill", "likely", "[deed](https://e.org/d_(1))"))
         self.assertEqual((life[1].text, life[1].sure), ("Moved (again)", ""))
 
+    def test_a_paragraph_under_the_list_is_story(self):
+        with tempfile.TemporaryDirectory() as d:
+            note = Path(d) / "ada.md"
+            note.write_text("---\nsex: f\n---\nA baker.\n\n## Life\n- 1860: Moved\n  to Saltmere (likely; a letter)\n\n"
+                            "- 1861: Sailed (proven; ship list)\n\nShe liked bread.\n", encoding="utf-8")
+            p = notes.read_person(note)
+        self.assertEqual([(e.text, e.sure) for e in p.life], [("Moved to Saltmere", "likely"), ("Sailed", "proven")])
+        self.assertEqual(p.story, "A baker.\n\nShe liked bread.")
+
     def test_mistakes_are_reported(self):
         self.note("a", "name: Ada\nborn: 1900\nfather: nobody\nmother: b")
         self.note("b", "name: Bea\nborn: 1950\nfather: a")
